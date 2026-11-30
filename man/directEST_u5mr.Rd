@@ -7,7 +7,8 @@
 directEST_u5mr(modt, regionVar, var.fix = FALSE)
 }
 \arguments{
-\item{modt}{input data frame internally constructed from directEST() function}
+\item{modt}{Input data frame constructed by directEST(), including
+\code{strata.full} with the full survey sampling strata.}
 
 \item{regionVar}{region column}
 

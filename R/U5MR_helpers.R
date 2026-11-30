@@ -1,6 +1,7 @@
 #' Helper function for the U5MR direct estimation
 #' 
-#' @param modt input data frame internally constructed from directEST() function
+#' @param modt Input data frame constructed by directEST(), including
+#'   \code{strata.full} with the full survey sampling strata.
 #' @param regionVar region column
 #' @param var.fix Whether to use the mortality variance correction in SUMMER.
 #' @return
@@ -9,6 +10,8 @@
 directEST_u5mr <- function(modt, regionVar, var.fix = FALSE){
 	modt$time <- "all"
 	modt$died <- modt$value
+	# SUMMER reads the full sampling strata from the column named strata.
+	modt$strata <- modt$strata.full
 	fit <- SUMMER::getDirect(births = modt, 
 				   	   regionVar = regionVar, 
 					   years = "all", 

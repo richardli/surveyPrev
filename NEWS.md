@@ -18,6 +18,8 @@ Models
 + `directEST()` and `fhModel()` support mortality variance correction through
   `SUMMER::getDirect()` with `var.fix = TRUE` and a pooled phantom reference,
   retaining triggered areas and correction diagnostics in the output.
++ `directEST()` and `fhModel()` use the full sampling strata for mortality
+  direct estimates, including custom strata supplied through `alt.strata`.
 + Child mortality support (U5MR, IMR, NMR) for direct, Fay-Herriot, and
   cluster-level models, using person-month formatting via `getBirths()`.
 + Variance adjustment for direct estimates with sparse data.
