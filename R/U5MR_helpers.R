@@ -2,10 +2,11 @@
 #' 
 #' @param modt input data frame internally constructed from directEST() function
 #' @param regionVar region column
+#' @param var.fix Whether to use the mortality variance correction in SUMMER.
 #' @return
 #' a fitted object in the same format as smoothSurvey() function, to be slotted in directEST() internal script.
 #' 
-directEST_u5mr <- function(modt, regionVar){
+directEST_u5mr <- function(modt, regionVar, var.fix = FALSE){
 	modt$time <- "all"
 	modt$died <- modt$value
 	fit <- SUMMER::getDirect(births = modt, 
@@ -14,7 +15,11 @@ directEST_u5mr <- function(modt, regionVar){
 				   	   timeVar = "time", 
 				   	   clusterVar = "~cluster + householdID", 
 				   	   ageVar = "age", 
-				   	   weightsVar = "weight")
+					   weightsVar = "weight",
+					   var.fix = var.fix,
+					   refStrataVar = NULL)
+	fixed_areas <- attr(fit, "fixed_areas")
+	variance.fix <- attr(fit, "variance.fix")
 	# remove the added national estimates. Let the outside codes handle regionVar
 	if(fit$region[1] == "All") fit <- fit[-1, ]
 
@@ -29,10 +34,16 @@ directEST_u5mr <- function(modt, regionVar){
 	# to be consistent with the surveyPrev data structure, 
 	#    if an area has no death, set est = 0 and logit.est = NA
 	#    this differes from SUMMER convention which sets everything to NA
-	no_death <- names(which(tapply(modt$value, modt[[regionVar]], sum) == 0))
-	if(length(no_death) > 0){
-		out$HT[match(no_death, out$HT$region), "HT.est"] <- 0
-		out$HT[match(no_death, out$HT$region), "HT.var"] <- 0
+	if (!isTRUE(var.fix)) {
+		no_death <- names(which(tapply(modt$value, modt[[regionVar]], sum) == 0))
+		if(length(no_death) > 0){
+			out$HT[match(no_death, out$HT$region), "HT.est"] <- 0
+			out$HT[match(no_death, out$HT$region), "HT.var"] <- 0
+		}
+	} else {
+		out$fixed_areas <- intersect(fixed_areas, out$HT$region)
+		out$variance.fix <- variance.fix[
+			variance.fix$region %in% out$HT$region, , drop = FALSE]
 	}
 	return(out)
 }

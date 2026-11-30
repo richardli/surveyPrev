@@ -40,7 +40,9 @@ fhModel(
 
 \item{alt.strata}{the variable name in the data frame that correspond to the stratification variable. Most of the DHS surveys are stratified by admin 1 area crossed with urban/rural, which is the default stratification variable created by the function (when \code{alt.strata = NULL}). When a different set of strata is used. The stratification variable should be included in the data and \code{alt.strata} should be set to the column name.}
 
-\item{var.fix}{Whether to use fix variance admin 2 direct estimate as input for the model.}
+\item{var.fix}{Whether to use variance-corrected direct estimates as model
+inputs. For mortality data with an age column, use
+\code{SUMMER::getDirect()} with a pooled phantom reference.}
 
 \item{...}{Additional arguments passed on to the `smoothSurvey` function}
 }
@@ -49,6 +51,11 @@ This function returns the dataset that contain district name and population for 
 }
 \description{
 This function calculate smoothed direct estimates at given admin level.
+}
+\details{
+With mortality data and \code{var.fix = TRUE},
+  \code{fixed_areas} and \code{variance.fix} retain the correction
+  information from \code{directEST()}.
 }
 \examples{
 \dontrun{

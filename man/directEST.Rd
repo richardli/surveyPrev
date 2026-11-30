@@ -38,9 +38,12 @@ directEST(
 
 \item{alt.strata}{the variable name in the data frame that correspond to the stratification variable. Most of the DHS surveys are stratified by admin 1 area crossed with urban/rural, which is the default stratification variable created by the function (when \code{alt.strata = NULL}). When a different set of strata is used. The stratification variable should be included in the data and \code{alt.strata} should be set to the column name.}
 
-\item{var.fix}{Whether to add phantom cluster to fix admin 2 direct estimate with variance close to 0.}
+\item{var.fix}{Whether to add phantom clusters for degenerate direct
+estimates. For mortality data with an age column, use
+\code{SUMMER::getDirect()} with a pooled phantom reference.}
 
-\item{threshold}{the threshold of variance to implement the variance fix method.}
+\item{threshold}{Variance threshold for the binary-indicator correction.
+The mortality correction uses SUMMER's degeneracy rule.}
 
 \item{...}{Additional arguments passed on to the `smoothSurvey` function}
 }
@@ -49,6 +52,12 @@ This function returns the dataset that contain district name and population for 
 }
 \description{
 This function calculate direct estimates at given admin level.
+}
+\details{
+With mortality data and \code{var.fix = TRUE},
+  \code{fixed_areas} lists areas where correction was triggered and
+  \code{variance.fix} contains SUMMER's correction diagnostics, including
+  successful and unresolved attempts.
 }
 \examples{
 \dontrun{

@@ -4,12 +4,14 @@
 \alias{directEST_u5mr}
 \title{Helper function for the U5MR direct estimation}
 \usage{
-directEST_u5mr(modt, regionVar)
+directEST_u5mr(modt, regionVar, var.fix = FALSE)
 }
 \arguments{
 \item{modt}{input data frame internally constructed from directEST() function}
 
 \item{regionVar}{region column}
+
+\item{var.fix}{Whether to use the mortality variance correction in SUMMER.}
 }
 \value{
 a fitted object in the same format as smoothSurvey() function, to be slotted in directEST() internal script.

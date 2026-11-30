@@ -15,6 +15,9 @@ Indicators
 + `addNewIndicator()` to register a user-defined processing function.
 
 Models
++ `directEST()` and `fhModel()` support mortality variance correction through
+  `SUMMER::getDirect()` with `var.fix = TRUE` and a pooled phantom reference,
+  retaining triggered areas and correction diagnostics in the output.
 + Child mortality support (U5MR, IMR, NMR) for direct, Fay-Herriot, and
   cluster-level models, using person-month formatting via `getBirths()`.
 + Variance adjustment for direct estimates with sparse data.

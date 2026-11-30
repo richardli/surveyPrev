@@ -11,11 +11,17 @@
 #' @param model  smoothing model used in the random effect. Options are independent ("iid") or spatial ("bym2").
 #' @param aggregation whether or not report aggregation results.
 #' @param alt.strata the variable name in the data frame that correspond to the stratification variable. Most of the DHS surveys are stratified by admin 1 area crossed with urban/rural, which is the default stratification variable created by the function (when \code{alt.strata = NULL}). When a different set of strata is used. The stratification variable should be included in the data and \code{alt.strata} should be set to the column name.
-#' @param var.fix Whether to use fix variance admin 2 direct estimate as input for the model.
+#' @param var.fix Whether to use variance-corrected direct estimates as model
+#'   inputs. For mortality data with an age column, use
+#'   \code{SUMMER::getDirect()} with a pooled phantom reference.
 #' @param nested whether or not to fit a nested model.
 #' @param ... Additional arguments passed on to the `smoothSurvey` function
 #' @return This function returns the dataset that contain district name and population for given  tiff files and polygons of admin level,
 
+#' @details With mortality data and \code{var.fix = TRUE},
+#'   \code{fixed_areas} and \code{variance.fix} retain the correction
+#'   information from \code{directEST()}.
+#'
 #' @import dplyr
 #' @importFrom survey svydesign svyby
 #' @importFrom SUMMER smoothSurvey
@@ -128,20 +134,13 @@ fhModel <- function(data, cluster.info, admin.info = NULL, X= NULL, nested=FALSE
 
 
     ## U5MR fix
-    if("age" %in% colnames(data)){
-      # temporarily not do variance fix for U5MR for now
-      # U5MR codes not implemented within the following var.fix == TRUE section
-      var.fix <- FALSE
-      mortality.model <- TRUE
-    }else{
-      mortality.model <- FALSE
-    }
+    mortality.model <- "age" %in% colnames(data)
 
     #model
 
     if(var.fix==TRUE || mortality.model){
 
-        if(var.fix){
+        if(var.fix && !mortality.model){
           fit0 <- surveyPrev::directEST_varfix(data = data,
                                  cluster.info = cluster.info,
                                  admin = 2,
@@ -349,6 +348,10 @@ fhModel <- function(data, cluster.info, admin.info = NULL, X= NULL, nested=FALSE
     }
 
     # return(admin2.res)
+    if (isTRUE(var.fix) && mortality.model) {
+      admin2.res$fixed_areas <- fit0$fixed_areas
+      admin2.res$variance.fix <- fit0$variance.fix
+    }
     attr(admin2.res,"class")="fhModel"
     attr(admin2.res,"domain.names") <- admin.info$admin2.name.full
     return(admin2.res)
@@ -364,14 +367,7 @@ fhModel <- function(data, cluster.info, admin.info = NULL, X= NULL, nested=FALSE
     }
 
      ## U5MR fix
-    if("age" %in% colnames(data)){
-      # temporarily not do variance fix for U5MR for now
-      # U5MR codes not implemented within the following var.fix == TRUE section
-      var.fix <- FALSE
-      mortality.model <- TRUE
-    }else{
-      mortality.model <- FALSE
-    }
+    mortality.model <- "age" %in% colnames(data)
 
     if(mortality.model == TRUE){
        ######################################
@@ -520,6 +516,10 @@ fhModel <- function(data, cluster.info, admin.info = NULL, X= NULL, nested=FALSE
 
 
     # return(admin1.res)
+    if (isTRUE(var.fix) && mortality.model) {
+      admin1.res$fixed_areas <- fit0$fixed_areas
+      admin1.res$variance.fix <- fit0$variance.fix
+    }
     attr(admin1.res,"class")="fhModel"
     attr(admin1.res,"domain.names") <- admin.info$admin1.name
     return(admin1.res)

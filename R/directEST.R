@@ -11,13 +11,21 @@
 #' @param weight the weight used for aggregating result, "population" or "survey"
 #' @param aggregation whether or not report aggregation results.
 #' @param alt.strata the variable name in the data frame that correspond to the stratification variable. Most of the DHS surveys are stratified by admin 1 area crossed with urban/rural, which is the default stratification variable created by the function (when \code{alt.strata = NULL}). When a different set of strata is used. The stratification variable should be included in the data and \code{alt.strata} should be set to the column name.
-#' @param var.fix Whether to add phantom cluster to fix admin 2 direct estimate with variance close to 0.
-#' @param threshold the threshold of variance to implement the variance fix method.
+#' @param var.fix Whether to add phantom clusters for degenerate direct
+#'   estimates. For mortality data with an age column, use
+#'   \code{SUMMER::getDirect()} with a pooled phantom reference.
+#' @param threshold Variance threshold for the binary-indicator correction.
+#'   The mortality correction uses SUMMER's degeneracy rule.
 #' @param ... Additional arguments passed on to the `smoothSurvey` function
 #'
 #'
 #' @return This function returns the dataset that contain district name and population for given  tiff files and polygons of admin level,
 
+#' @details With mortality data and \code{var.fix = TRUE},
+#'   \code{fixed_areas} lists areas where correction was triggered and
+#'   \code{variance.fix} contains SUMMER's correction diagnostics, including
+#'   successful and unresolved attempts.
+#'
 #' @import dplyr
 #' @importFrom SUMMER smoothSurvey expit
 #' @author Qianyu Dong
@@ -76,7 +84,7 @@ directEST <- function(data, cluster.info, admin, strata="all", CI = 0.95, weight
 
 
 
-  if (isTRUE(var.fix)) {
+  if (isTRUE(var.fix) && !("age" %in% names(data))) {
     mc <- match.call(expand.dots = TRUE)
     mc$var.fix <- NULL                 # avoid passing it twice / or at all
     mc[[1]] <- quote(directEST_varfix) # switch target function
@@ -122,7 +130,8 @@ directEST <- function(data, cluster.info, admin, strata="all", CI = 0.95, weight
 
     # U5MR fix
     if("age" %in% colnames(modt)){
-      smoothSurvey_res <- directEST_u5mr(as.data.frame(modt), regionVar = "admin2.name.full")
+      smoothSurvey_res <- directEST_u5mr(as.data.frame(modt), regionVar = "admin2.name.full",
+                                         var.fix = var.fix)
     }else{
       smoothSurvey_res<-SUMMER::smoothSurvey(as.data.frame(modt),
                                    responseType ="binary",
@@ -412,6 +421,8 @@ directEST <- function(data, cluster.info, admin, strata="all", CI = 0.95, weight
 
      admin2_res=res.admin2
      for (i in 1:dim(admin2_res)[1]) {
+       # Keep unresolved SUMMER estimates missing when correction is enabled.
+       if (isTRUE(var.fix)) next
 
        if(is.na(admin2_res[i,]$direct.logit.est)&& round(admin2_res[i,]$direct.est,digits = 8)==1 ){
          admin2_res[i,]$direct.logit.est=36
@@ -444,6 +455,8 @@ directEST <- function(data, cluster.info, admin, strata="all", CI = 0.95, weight
 
      # make direct.logit.est to 36 or -36 for HT=1 or 0.
         for (i in 1:dim(admin2_res)[1]) {
+          # Keep unresolved SUMMER estimates missing when correction is enabled.
+          if (isTRUE(var.fix)) next
 
           if(is.na(admin2_res[i,]$direct.logit.est)&& round(admin2_res[i,]$direct.est,digits = 8)==1 ){
             admin2_res[i,]$direct.logit.est=36
@@ -599,6 +612,10 @@ directEST <- function(data, cluster.info, admin, strata="all", CI = 0.95, weight
 
    }
 
+    if (isTRUE(var.fix) && "age" %in% names(data)) {
+      res.admin2$fixed_areas <- smoothSurvey_res$fixed_areas
+      res.admin2$variance.fix <- smoothSurvey_res$variance.fix
+    }
     attr(res.admin2,"class")="directEST"
     attr(res.admin2,"domain.names") <- admin.info$admin2.name.full
     return(res.admin2)
@@ -629,7 +646,8 @@ directEST <- function(data, cluster.info, admin, strata="all", CI = 0.95, weight
 
     # U5MR fix
     if("age" %in% colnames(modt)){
-      smoothSurvey_res <- directEST_u5mr(as.data.frame(modt), regionVar = "admin1.name")
+      smoothSurvey_res <- directEST_u5mr(as.data.frame(modt), regionVar = "admin1.name",
+                                         var.fix = var.fix)
     }else{
        smoothSurvey_res<-smoothSurvey(as.data.frame(modt),
                  responseType ="binary",
@@ -678,6 +696,8 @@ directEST <- function(data, cluster.info, admin, strata="all", CI = 0.95, weight
 
 
       for (i in 1:dim(admin1_res)[1]) {
+        # Keep unresolved SUMMER estimates missing when correction is enabled.
+        if (isTRUE(var.fix)) next
 
         if(is.na(admin1_res[i,]$direct.logit.est)&& round(admin1_res[i,]$direct.est,digits = 8)==1 ){
           admin1_res[i,]$direct.logit.est=36
@@ -710,6 +730,8 @@ directEST <- function(data, cluster.info, admin, strata="all", CI = 0.95, weight
      # make direct.logit.est to 36 or -36 for HT=1 or 0.
 
       for (i in 1:dim(admin1_res)[1]) {
+        # Keep unresolved SUMMER estimates missing when correction is enabled.
+        if (isTRUE(var.fix)) next
 
         if(is.na(admin1_res[i,]$direct.logit.est)&& round(admin1_res[i,]$direct.est,digits = 8)==1 ){
           admin1_res[i,]$direct.logit.est=36
@@ -768,6 +790,10 @@ directEST <- function(data, cluster.info, admin, strata="all", CI = 0.95, weight
                        admin.info=admin.info.output,
                        admin=admin))
     }
+    if (isTRUE(var.fix) && "age" %in% names(data)) {
+      res.admin1$fixed_areas <- smoothSurvey_res$fixed_areas
+      res.admin1$variance.fix <- smoothSurvey_res$variance.fix
+    }
     attr(res.admin1,"class")="directEST"
     attr(res.admin1,"domain.names") <- admin.info$admin1.name
     return(res.admin1)
@@ -800,7 +826,8 @@ directEST <- function(data, cluster.info, admin, strata="all", CI = 0.95, weight
     }
     # U5MR fix
     if("age" %in% colnames(modt)){
-      smoothSurvey_res <- directEST_u5mr(as.data.frame(modt), regionVar = "admin0.name")
+      smoothSurvey_res <- directEST_u5mr(as.data.frame(modt), regionVar = "admin0.name",
+                                         var.fix = var.fix)
     }else{
       smoothSurvey_res<-smoothSurvey(as.data.frame(modt),
                                    responseType ="binary",
@@ -836,6 +863,10 @@ directEST <- function(data, cluster.info, admin, strata="all", CI = 0.95, weight
                   admin.info=admin.info.output,
                   admin=admin
                   )
+    if (isTRUE(var.fix) && "age" %in% names(data)) {
+      res.natl$fixed_areas <- smoothSurvey_res$fixed_areas
+      res.natl$variance.fix <- smoothSurvey_res$variance.fix
+    }
     attr(res.natl,"class")="directEST"
     # attr(res.admin0,"domain.names") <- ""
     return(res.natl)
