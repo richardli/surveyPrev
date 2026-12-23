@@ -51,6 +51,7 @@
 #' data <- getDHSindicator(dhsData, indicator = "RH_ANCN_W_N4P")
 #' admin.info1 <- adminInfo(poly.adm = ZambiaAdm1,
 #'                         admin = 1,
+#'                         by.adm = "NAME_1",
 #'                         agg.pop =ZambiaPopWomen$admin1_pop,
 #'                         proportion = ZambiaPopWomen$admin1_urban)
 #' cl_res_ad1 <- clusterModel(data=data,
